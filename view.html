@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head><title>Where's my phone</title></head>
+<body style="font-family: sans-serif; text-align: center; padding: 40px;">
+ <h2 id="loc">Waiting for location…</h2>
+ <a id="mapLink" target="_blank"></a>
+ <script type="module">
+ import { initializeApp } from "https://gstatic.com";
+ import { getDatabase, ref, onValue } from "https://gstatic.com";
+
+ const firebaseConfig = {
+   apiKey: "AIzaSyApeGjO--7leiYLFOH4rMqwJG3xZpu5VFg",
+   authDomain: "://firebaseapp.com",
+   projectId: "nearest-e-rickshaw",
+   storageBucket: "nearest-e-rickshaw.firebasestorage.app",
+   messagingSenderId: "847777293681",
+   appId: "1:847777293681:web:dd883c5da84dbcb2ef20ef",
+   databaseURL: "https://firebaseio.com"
+ };
+
+ const app = initializeApp(firebaseConfig);
+ const db = getDatabase(app);
+
+ onValue(ref(db, "myPhone"), (snapshot) => {
+   const data = snapshot.val();
+   if (!data) return;
+   document.getElementById("loc").textContent = `Lat: ${data.lat}, Lng: ${data.lng}`;
+   const link = document.getElementById("mapLink");
+   link.href = `https://google.com{data.lat},${data.lng}`;
+   link.textContent = "Open in Google Maps";
+ });
+ </script>
+</body>
+</html>

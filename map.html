@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Rickshaw Live Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; padding: 0; }
+    #map { width: 100vw; height: 100vh; }
+    #status-box {
+      position: absolute;
+      top: 15px;
+      left: 60px;
+      z-index: 1000;
+      background: rgba(0,0,0,0.85);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-family: sans-serif;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="status-box">Connecting to Firebase...</div>
+  <div id="map"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // Fixed databaseURL: nearest-e-ricksaw (no 'h')
+    const firebaseConfig = {
+      apiKey: "AIzaSyApeGjO--7leiYLFOH4rMqwJG3xZpu5VFg",
+      authDomain: "nearest-e-ricksaw.firebaseapp.com",
+      projectId: "nearest-e-ricksaw",
+      storageBucket: "nearest-e-ricksaw.firebasestorage.app",
+      messagingSenderId: "847777293681",
+      appId: "1:847777293681:web:dd883c5da84dbcb2ef20ef",
+      databaseURL: "https://nearest-e-ricksaw-default-rtdb.firebaseio.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const statusBox = document.getElementById('status-box');
+
+    const map = L.map('map').setView([20, 78], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let marker;
+
+    onValue(ref(db, "myPhone"), (snapshot) => {
+      const data = snapshot.val();
+
+      if (data && data.lat && data.lng) {
+        const { lat, lng } = data;
+        statusBox.style.background = "rgba(0, 150, 0, 0.9)";
+        statusBox.innerHTML = `🟢 <b>TRACKING LIVE</b><br>Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`;
+        
+        if (!marker) {
+          marker = L.circleMarker([lat, lng], {
+            radius: 14,
+            color: '#ffffff',
+            weight: 3,
+            fillColor: '#ff0000',
+            fillOpacity: 1.0
+          }).addTo(map).bindPopup("<b>Rickshaw Here!</b>").openPopup();
+          
+          map.setView([lat, lng], 17);
+        } else {
+          marker.setLatLng([lat, lng]);
+          map.panTo([lat, lng]);
+        }
+      } else {
+        statusBox.style.background = "rgba(200, 0, 0, 0.9)";
+        statusBox.innerHTML = "🔴 <b>NO PHONE DATA</b><br>Open index.html on mobile phone to transmit.";
+      }
+    }, (error) => {
+      statusBox.style.background = "rgba(200, 0, 0, 0.9)";
+      statusBox.innerHTML = "🔴 <b>FIREBASE BLOCKED</b><br>" + error.message;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Send Location</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: sans-serif; text-align: center; padding: 30px; background: #121212; color: white;">
+  <h2>Rickshaw GPS Transmitter</h2>
+  <h3 id="status" style="color: #ffcc00;">Connecting...</h3>
+  <p id="details" style="font-family: monospace; color: #aaa; font-size: 16px; margin-top: 20px;"></p>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // Fixed databaseURL: nearest-e-ricksaw (no 'h')
+    const firebaseConfig = {
+      apiKey: "AIzaSyApeGjO--7leiYLFOH4rMqwJG3xZpu5VFg",
+      authDomain: "nearest-e-ricksaw.firebaseapp.com",
+      projectId: "nearest-e-ricksaw",
+      storageBucket: "nearest-e-ricksaw.firebasestorage.app",
+      messagingSenderId: "847777293681",
+      appId: "1:847777293681:web:dd883c5da84dbcb2ef20ef",
+      databaseURL: "https://nearest-e-ricksaw-default-rtdb.firebaseio.com"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const statusEl = document.getElementById("status");
+    const detailsEl = document.getElementById("details");
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          
+          detailsEl.textContent = `Lat: ${lat.toFixed(5)} | Lng: ${lng.toFixed(5)}`;
+
+          set(ref(db, "myPhone"), {
+            lat: lat,
+            lng: lng,
+            updatedAt: Date.now()
+          }).then(() => {
+            statusEl.style.color = "#00ff00";
+            statusEl.textContent = "🟢 LIVE: Transmitting!";
+          }).catch((err) => {
+            statusEl.style.color = "#ff3333";
+            statusEl.textContent = "Firebase Error: " + err.message;
+          });
+        },
+        (err) => {
+          statusEl.style.color = "#ff3333";
+          statusEl.textContent = "GPS Error: " + err.message;
+        },
+        { enableHighAccuracy: false, maximumAge: 2000, timeout: 10000 }
+      );
+    } else {
+      statusEl.textContent = "Geolocation not supported.";
+    }
+  </script>
+</body>
+</html>
